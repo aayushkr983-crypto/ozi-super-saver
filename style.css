@@ -190,3 +190,9 @@ button{font:inherit;border:0;background:none;padding:0;cursor:pointer;color:inhe
 .mob .r-header{left:calc((393px - var(--W)) / 2);width:var(--W);top:var(--y0);height:calc(354px - var(--y0));background:none}
 .mob .r-header .r-img{left:0;top:0;width:100%;height:100%;-webkit-mask:none;mask:none;background-position:center bottom}
 .mob .claim-bar{left:calc((393px - var(--W)) / 2);right:auto;width:var(--W)}
+
+.scroll-spacer{position:relative;width:1px;pointer-events:none}
+.mob .scrolly{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.mob .scrolly .stage{top:0;transform:translate(-50%,0) scale(var(--s));transform-origin:50% 0}
+.mob .scrolly.active .stage{animation:none}
+.mob .scrolly .bg{position:fixed}

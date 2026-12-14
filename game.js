@@ -40,10 +40,21 @@
   // background above and below), so phones get the biggest possible game.
   function fit() {
     const vw = window.innerWidth, vh = window.innerHeight;
+    const mob = vw / vh < 0.8 && vw <= 600;
     document.querySelectorAll('.stage').forEach((st) => {
       const top = +st.dataset.top || 0, bot = +st.dataset.bot || 852;
-      const s = Math.min(vw / 393, vh / (bot - top), 1.35);
-      const dy = (426 - (top + bot) / 2) * s;
+      let s = Math.min(vw / 393, vh / (bot - top), 1.35);
+      let dy = (426 - (top + bot) / 2) * s;
+      const spacer = st.parentElement.querySelector('.scroll-spacer');
+      if (spacer) {
+        if (mob) {
+          // phones: this page is shown at full phone width, exactly like the
+          // design, and scrolls if the phone is shorter than the design
+          s = vw / 393;
+          dy = Math.max(0, 426 * s - vh / 2);
+          spacer.style.height = Math.max(vh, 852 * s) + 'px';
+        } else spacer.style.height = '0px';
+      }
       st.style.setProperty('--s', s.toFixed(4));
       st.style.setProperty('--dy', dy.toFixed(1) + 'px');
       // the whole visible screen, measured in design pixels (for edge-to-edge pictures)
@@ -52,7 +63,7 @@
       st.style.setProperty('--y0', (426 - dy / s - vh / s / 2).toFixed(1) + 'px');
     });
     // phones (portrait screens) get pictures that fill the screen edge to edge
-    document.documentElement.classList.toggle('mob', vw / vh < 0.8 && vw <= 600);
+    document.documentElement.classList.toggle('mob', mob);
   }
   window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', () => setTimeout(fit, 200));
@@ -230,7 +241,7 @@
     current = id;
     if (id === 'home') renderHome();
     if (id === 'game') renderGame();
-    if (id === 'rewards') renderRewards();
+    if (id === 'rewards') { $('#rewards').scrollTop = 0; renderRewards(); }
   }
   function press(el, fn) {
     el.addEventListener('click', (e) => { e.preventDefault(); Audio.sfx.click(); vibrate(10); fn(e); });
