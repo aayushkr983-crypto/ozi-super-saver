@@ -46,7 +46,13 @@
       const dy = (426 - (top + bot) / 2) * s;
       st.style.setProperty('--s', s.toFixed(4));
       st.style.setProperty('--dy', dy.toFixed(1) + 'px');
+      // the whole visible screen, measured in design pixels (for edge-to-edge pictures)
+      st.style.setProperty('--W', (vw / s).toFixed(1) + 'px');
+      st.style.setProperty('--H', (vh / s).toFixed(1) + 'px');
+      st.style.setProperty('--y0', (426 - dy / s - vh / s / 2).toFixed(1) + 'px');
     });
+    // phones (portrait screens) get pictures that fill the screen edge to edge
+    document.documentElement.classList.toggle('mob', vw / vh < 0.8 && vw <= 600);
   }
   window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', () => setTimeout(fit, 200));
@@ -60,18 +66,50 @@
     let ctx = null, master = null, sfxBus = null, musicBus = null;
     let musicTimer = null, nextNoteTime = 0, step = 0;
 
-    function init() {
-      if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    // A short silent WAV. Playing it through an <audio> element inside a tap
+    // switches iPhones into "playback" mode, so the game is heard even when
+    // the ring/silent switch is on silent (Web Audio alone is muted by it).
+    function silentWav() {
+      const n = 4410, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+      const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+      w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      w(36, 'data'); v.setUint32(40, n * 2, true);
+      let bin = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i++) bin += String.fromCharCode(u[i]);
+      return 'data:audio/wav;base64,' + btoa(bin);
+    }
+    let keepAlive = null;
+    function create() {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
+      if (!AC) return false;
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
       ctx = new AC();
       master = ctx.createGain(); master.gain.value = store.muted ? 0 : 1; master.connect(ctx.destination);
       sfxBus = ctx.createGain(); sfxBus.gain.value = 0.55; sfxBus.connect(master);
       musicBus = ctx.createGain(); musicBus.gain.value = 0.16; musicBus.connect(master);
-      // iOS: play a silent buffer inside the gesture to unlock audio
-      const b = ctx.createBuffer(1, 1, 22050); const src = ctx.createBufferSource();
-      src.buffer = b; src.connect(ctx.destination); src.start(0);
       startMusic();
+      return true;
+    }
+    // Called at page load (works where the browser allows sound) and again on
+    // every tap until sound is running (needed on iPhone and most phones).
+    function init(fromGesture) {
+      if (!ctx && !create()) return;
+      if (fromGesture) {
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+        if (!keepAlive) {
+          keepAlive = document.createElement('audio');
+          keepAlive.src = silentWav(); keepAlive.loop = true; keepAlive.setAttribute('playsinline', '');
+          keepAlive.volume = 0.01;
+        }
+        if (keepAlive.paused) { const p = keepAlive.play(); if (p && p.catch) p.catch(() => {}); }
+        // a silent buffer started inside the tap unlocks Web Audio on iOS
+        try {
+          const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource();
+          src.buffer = b; src.connect(ctx.destination); src.start(0);
+        } catch (e) {}
+      }
+      if (ctx.state !== 'running') { const r = ctx.resume(); if (r && r.catch) r.catch(() => {}); }
     }
 
     function tone(freq, dur, { type = 'square', vol = 0.3, at = 0, slide = 0, bus = sfxBus, attack = 0.005 } = {}) {
@@ -162,22 +200,26 @@
     function duckMusic(on) { if (ctx) musicBus.gain.setTargetAtTime(on ? 0.05 : 0.16, ctx.currentTime, 0.1); }
     document.addEventListener('visibilitychange', () => {
       if (!ctx) return;
-      if (document.hidden) ctx.suspend(); else { ctx.resume(); nextNoteTime = ctx.currentTime + 0.1; }
+      if (document.hidden) { ctx.suspend(); if (keepAlive) keepAlive.pause(); }
+      else { ctx.resume().catch(() => {}); nextNoteTime = ctx.currentTime + 0.1; }
     });
     const running = () => !!ctx && ctx.state === 'running';
     return { init, sfx, setMuted, duckMusic, running };
   })();
   let welcomed = false;
+  const gestureTypes = ['touchend', 'click', 'pointerup', 'keydown'];
   const unlockAudio = (e) => {
-    Audio.init();
-    if (!welcomed && e.type !== 'pointerdown') {
+    Audio.init(true);
+    if (!welcomed) {
       welcomed = true;
       const hint = document.getElementById('soundHint'); if (hint) hint.classList.add('off');
-      // a little welcome tune the first time sound becomes possible (not if the tap hit a button that makes its own sound)
-      if (!(e.target.closest && e.target.closest('button'))) Audio.sfx.jingle();
+      // welcome tune the first time sound becomes possible (skip if the tap hit a button with its own sound)
+      if (!(e.target && e.target.closest && e.target.closest('button'))) Audio.sfx.jingle();
     }
+    // keep trying on later taps until the browser reports sound is running
+    setTimeout(() => { if (Audio.running()) gestureTypes.forEach((t) => window.removeEventListener(t, unlockAudio, true)); }, 200);
   };
-  ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach((t) => window.addEventListener(t, unlockAudio, { capture: true }));
+  gestureTypes.forEach((t) => window.addEventListener(t, unlockAudio, true));
 
   // =====================================================================
   // SCREENS
@@ -203,40 +245,27 @@
   }
   press($('#btnPlay'), () => { Audio.sfx.nav(); show('game'); });
   $('#logoBtn').addEventListener('click', () => {
-    Audio.init(); Audio.sfx.boing(); vibrate(15);
+    Audio.init(true); Audio.sfx.boing(); vibrate(15);
     const b = $('#logoBtn'); b.classList.remove('boing'); void b.offsetWidth; b.classList.add('boing');
   });
   press($('#btnRewards'), () => { Audio.sfx.nav(); show('rewards'); });
 
   // ---------- REWARDS ----------
+  // The four reward cards are the exact artwork from the Figma file.
   const tiersEl = $('#tiers');
   TIERS.forEach((t, i) => {
-    const d = document.createElement('div');
-    d.className = 'tier';
+    const d = document.createElement('img');
+    d.className = 'tier'; d.src = `assets/r${i + 1}.svg`; d.alt = `${t.title}, unlock on ${t.at} score`;
     d.style.top = i * 88 + 'px';
     d.style.animationDelay = 0.08 * i + 0.1 + 's';
-    d.style.setProperty('--c', t.c);
-    d.innerHTML = `<div class="badge">${t.at}</div><div class="card"><div class="t1">${t.title}</div><div class="t2">UNLOCK ON <b>${t.at}</b> SCORE</div><img class="ico" alt=""></div>`;
     tiersEl.appendChild(d);
   });
   function renderRewards() {
     $('#ptsVal').textContent = store.total;
     tiersEl.querySelectorAll('.tier').forEach((d, i) => {
-      const t = TIERS[i], ok = store.total >= t.at;
-      d.classList.toggle('unlocked', ok);
-      d.querySelector('.ico').src = ok ? 'assets/gift.svg' : 'assets/lock.svg';
-      d.querySelector('.t2').innerHTML = ok ? 'UNLOCKED! CLAIM ON CART' : `UNLOCK ON <b>${t.at}</b> SCORE`;
-      // restart entry animation
+      d.classList.toggle('unlocked', store.total >= TIERS[i].at);
       d.style.animation = 'none'; void d.offsetWidth; d.style.animation = '';
     });
-    // progress along the track: each tier is one segment
-    let pct = 0; const marks = [0, ...TIERS.map((t) => t.at)];
-    for (let i = 1; i < marks.length; i++) {
-      const seg = Math.min(1, Math.max(0, (store.total - marks[i - 1]) / (marks[i] - marks[i - 1])));
-      pct += seg / (marks.length - 1);
-    }
-    const fill = $('#trackFill'); fill.style.height = '0';
-    requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.height = (pct * 100).toFixed(1) + '%'; }));
   }
   press($('#btnBack'), () => show('home'));
   press($('#btnHowto'), () => $('#sheet').classList.add('open'));
@@ -515,7 +544,7 @@
   vols.forEach((v) => v.addEventListener('click', (e) => {
     e.stopPropagation();
     store.muted = !store.muted; save(); paintVol();
-    Audio.init(); Audio.setMuted(store.muted);
+    Audio.init(true); Audio.setMuted(store.muted);
     if (!store.muted) Audio.sfx.jingle();
     vibrate(10);
   }));
@@ -554,7 +583,7 @@
   // =====================================================================
   // BOOT – preload artwork, then show home
   // =====================================================================
-  const imgs = ['room.jpg', 'room-top.jpg', 'logo.svg', 'star.svg', 'heart.svg', 'shield.svg', 'cta.svg', 'lower.svg', 'scorebox.svg', 'scoreTitle.svg', 'selector.svg', 'home.svg', 'volume.svg', 'gift.svg', 'lock.svg', 'claim.svg'];
+  const imgs = ['room.jpg', 'room-top.jpg', 'logo.svg', 'star.svg', 'heart.svg', 'shield.svg', 'cta.svg', 'lower.svg', 'scorebox.svg', 'scoreTitle.svg', 'selector.svg', 'home.svg', 'volume.svg', 'claim.svg', 'r1.svg', 'r2.svg', 'r3.svg', 'r4.svg', 'done-rays.svg'];
   const loads = imgs.map((f) => new Promise((r) => { const i = new Image(); i.onload = i.onerror = r; i.src = 'assets/' + f; }));
   const fonts = document.fonts ? Promise.race([document.fonts.load('20px Pixel'), wait(2500)]) : Promise.resolve();
   Promise.race([Promise.all([...loads, fonts]), wait(6000)]).then(() => {

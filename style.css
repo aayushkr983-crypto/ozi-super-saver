@@ -144,21 +144,11 @@ button{font:inherit;border:0;background:none;padding:0;cursor:pointer;color:inhe
 .howto-chip{right:16px;color:#fff}
 .howto-chip:active{transform:scale(.95)}
 .tiers{left:24px;top:382px;width:345px;height:328px}
-.track{position:absolute;left:26px;top:32px;width:10px;height:264px;background:#3e3e3e;border-radius:5px;overflow:hidden}
-.track-fill{position:absolute;left:0;right:0;top:0;height:0;background:linear-gradient(#ffcf3a,#00BE5C);transition:height 1.2s cubic-bezier(.2,.8,.2,1)}
+.track{position:absolute;left:26px;top:32px;width:10px;height:264px;background:#3E3E3E}
 .tier{position:absolute;left:0;width:345px;height:64px;opacity:0;transform:translateX(30px)}
+.tier.unlocked{filter:drop-shadow(0 0 6px rgba(255,207,58,.55))}
 #rewards.active .tier{animation:slideIn .5s cubic-bezier(.2,.9,.3,1.1) forwards}
 @keyframes slideIn{to{opacity:1;transform:none}}
-.tier .badge{position:absolute;left:0;top:13px;width:61px;height:38px;border-radius:8px;background:#2f2f2f;border:2px solid #5a5a5a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:25px;color:#fff}
-.tier.unlocked .badge{border-color:#ffcf3a;color:#ffcf3a}
-.tier .card{position:absolute;left:74px;top:0;width:271px;height:64px;border-radius:12px;background:linear-gradient(90deg,var(--c),rgba(0,0,0,0)),#1a1a1a;padding:12px 16px}
-.tier .t1{font-weight:700;font-size:26px;letter-spacing:.5px;color:#fff;white-space:nowrap}
-.tier .t2{font-weight:700;font-size:16px;color:rgba(255,255,255,.55);margin-top:4px;white-space:nowrap}
-.tier .t2 b{color:#fff}
-.tier .ico{position:absolute;right:2px;top:9px;width:42px;height:46px;object-fit:contain}
-.tier.unlocked .ico{animation:giftWiggle 2s ease-in-out infinite}
-@keyframes giftWiggle{0%,70%,100%{transform:rotate(0)}75%{transform:rotate(-10deg) scale(1.1)}85%{transform:rotate(8deg) scale(1.1)}}
-.tier.unlocked .t2{color:#19EF7A}
 
 .sheet-wrap{position:fixed;inset:0;z-index:20;visibility:hidden}
 .sheet-wrap.open{visibility:visible}
@@ -193,3 +183,10 @@ button{font:inherit;border:0;background:none;padding:0;cursor:pointer;color:inhe
 .sound-hint{left:0;right:0;top:760px;text-align:center;font-size:18px;color:rgba(255,255,255,.75);animation:hintBlink 1.6s ease-in-out infinite;transition:opacity .4s}
 .sound-hint.off{opacity:0;animation:none}
 @keyframes hintBlink{50%{opacity:.35}}
+
+/* phones: pictures fill the screen edge to edge (aspect ratio kept, extra is cropped) */
+.mob .bg-room{filter:none;transform:none}
+.mob .room-stage{left:calc((393px - var(--W)) / 2);top:var(--y0);width:var(--W);height:var(--H);box-shadow:none}
+.mob .r-header{left:calc((393px - var(--W)) / 2);width:var(--W);top:var(--y0);height:calc(354px - var(--y0));background:none}
+.mob .r-header .r-img{left:0;top:0;width:100%;height:100%;-webkit-mask:none;mask:none;background-position:center bottom}
+.mob .claim-bar{left:calc((393px - var(--W)) / 2);right:auto;width:var(--W)}
