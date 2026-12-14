@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#2a0019">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="OZI Super Saver: spin, match and earn shopping rewards.">
+<title>OZI Super Saver</title>
+<meta name="claude:search" content="A mobile arcade slot-machine style match game with three rounds. Players spin three reels of stars, hearts and gems, score points for matching symbols in the middle row, and unlock shopping rewards. Bright pixel-art style with a pink retro machine, sounds and a 48-hour replay timer.">
+<link rel="icon" type="image/svg+xml" href="assets/star.svg">
+<link rel="apple-touch-icon" href="assets/star.svg">
+<link rel="preload" href="fonts/jersey10.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="loader"><div class="loader-star"><img src="assets/star.svg" alt=""></div><p>LOADING</p></div>
+
+<!-- ============ HOME ============ -->
+<section class="screen" id="home" aria-label="Home">
+  <div class="bg bg-room"></div>
+  <div class="stage" data-top="60" data-bot="792">
+    <div class="room-stage"></div>
+    <button class="logo-btn" id="logoBtn" style="left:87px;top:101px" aria-label="OZI Super Saver"><img class="logo float" src="assets/logo.svg" alt="OZI Super Saver" style="width:220px"></button>
+    <div class="sound-hint" id="soundHint">♪ tap anywhere for sound</div>
+    <div class="lock-chip hidden" id="homeLockChip">NEXT GAME IN <span id="homeLockTime">--</span></div>
+    <button class="big-btn green" id="btnPlay" style="left:24px;top:581px"><span class="face"><span class="label">PLAY GAME</span></span></button>
+    <button class="big-btn orange" id="btnRewards" style="left:24px;top:671px"><span class="face"><span class="label">REWARDS</span></span></button>
+  </div>
+</section>
+
+<!-- ============ GAME ============ -->
+<section class="screen" id="game" aria-label="Game">
+  <div class="bg bg-yellow"><div class="rays"></div></div>
+  <div class="bg bg-green"></div>
+  <div class="stage" data-top="68" data-bot="760">
+    <img class="done-rays" src="assets/done-rays.svg" alt="">
+    <button class="icon-btn" id="btnHome" style="left:24px;top:78px" aria-label="Home"><img src="assets/home.svg" alt=""></button>
+    <div class="round-text" id="roundText">ROUND - 0/3</div>
+    <button class="icon-btn vol-btn" id="btnVolume" style="left:322px;top:78px" aria-label="Sound on or off"><img src="assets/volume.svg" alt=""><span class="slash"></span></button>
+
+    <img class="score-title" src="assets/scoreTitle.svg" alt="Score" style="left:142px;top:156px;width:108px">
+    <div class="scorebox" style="left:80px;top:196px">
+      <img src="assets/scorebox.svg" alt="">
+      <span class="dot d1"></span><span class="dot d2" id="midDot"></span><span class="dot d3"></span>
+      <span class="score-val" id="scoreVal"></span>
+    </div>
+
+    <!-- machine -->
+    <img class="lower" src="assets/lower.svg" alt="" style="left:32px;top:528px;width:328px">
+    <div class="lower-text" id="lowerText"></div>
+    <div class="monitor" id="monitor">
+      <div class="gold"><div class="screen-glass">
+        <div class="reels" id="reels">
+          <div class="reel" data-i="0"><div class="strip"></div></div>
+          <div class="reel" data-i="1"><div class="strip"></div></div>
+          <div class="reel" data-i="2"><div class="strip"></div></div>
+        </div>
+        <div class="payline" id="payline"></div>
+        <div class="scanlines"></div>
+        <div class="glare"></div>
+        <div class="float-text" id="floatText"></div>
+        <div class="done-overlay" id="doneOverlay">
+          <span class="spark s1">✦</span><span class="spark s2">✦</span>
+          <div class="done-l1" id="doneL1">HURRAY!</div>
+          <div class="done-l2" id="doneL2">IT'S ALL MATCH</div>
+          <div class="done-l3" id="doneL3"></div>
+        </div>
+      </div></div>
+    </div>
+    <img class="selector" id="selector" src="assets/selector.svg" alt="" style="left:25px;top:399px;width:343px">
+
+    <button class="cta" id="btnCta" style="left:61px;top:629px">
+      <img src="assets/cta.svg" alt="">
+      <span class="cta-label" id="ctaLabel">START GAME</span>
+    </button>
+    <div class="swipe-hint" id="swipeHint">tap or swipe down to spin</div>
+  </div>
+</section>
+
+<!-- ============ REWARDS ============ -->
+<section class="screen" id="rewards" aria-label="Rewards">
+  <div class="bg bg-black"></div>
+  <div class="stage" data-top="12" data-bot="830">
+    <div class="r-header"><div class="r-img"></div><div class="tint"></div><div class="vignette"></div></div>
+    <img class="logo" src="assets/logo.svg" alt="OZI Super Saver" style="left:87px;top:101px;width:220px">
+    <div class="pts-chip" id="ptsChip">★ <span id="ptsVal">0</span> PTS</div>
+    <button class="howto-chip" id="btnHowto">? HOW TO PLAY</button>
+    <div class="claim-bar"></div>
+    <img src="assets/claim.svg" alt="Claim all unlocked rewards on cart" style="position:absolute;left:47px;top:320px;width:299px">
+    <div class="tiers" id="tiers">
+      <div class="track"><div class="track-fill" id="trackFill"></div></div>
+    </div>
+    <button class="big-btn orange" id="btnBack" style="left:24px;top:743px"><span class="face"><span class="label">BACK</span></span></button>
+  </div>
+  <div class="sheet-wrap" id="sheet">
+    <div class="sheet-bg" data-close></div>
+    <div class="sheet" role="dialog" aria-label="How to play">
+      <div class="sheet-handle"></div>
+      <h2>HOW TO PLAY</h2>
+      <ol>
+        <li>Tap <b>START GAME</b> (or swipe down on the machine) to spin.</li>
+        <li>Only the <b>middle row</b> counts, the one between the arrows.</li>
+        <li>You get <b>3 rounds</b>, one spin each.</li>
+      </ol>
+      <table>
+        <tr><td><span class="mini"><img src="assets/star.svg" alt=""><img src="assets/heart.svg" alt=""><img src="assets/shield.svg" alt=""></span>No match</td><td>5 pts</td></tr>
+        <tr><td><span class="mini"><img src="assets/heart.svg" alt=""><img src="assets/heart.svg" alt=""><img src="assets/star.svg" alt=""></span>2 in a row</td><td>10 pts</td></tr>
+        <tr><td><span class="mini"><img src="assets/star.svg" alt=""><img src="assets/star.svg" alt=""><img src="assets/star.svg" alt=""></span>All 3 match</td><td>20 pts</td></tr>
+      </table>
+      <p>Your points add up across games and unlock the rewards on this page. After each game the machine rests for <b>48 hours</b>, so come back to play again!</p>
+      <button class="big-btn green small" data-close><span class="face"><span class="label">GOT IT</span></span></button>
+    </div>
+  </div>
+</section>
+
+<canvas id="confetti"></canvas>
+<script src="game.js"></script>
+</body>
+</html>
